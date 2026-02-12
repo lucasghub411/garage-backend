@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fr">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Garage Auto - {% block title %}Espace Client{% endblock %}</title>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Style personnalisé -->
+    <link rel="stylesheet" href="{% static 'css/client.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+    
+    <style>
+        /* Styles communs */
+        .sidebar {
+            min-height: calc(100vh - 73px);
+            background: linear-gradient(180deg, #2c3e50 0%, #1a2530 100%);
+            color: white;
+        }
+        
+        .nav-link {
+            color: rgba(255,255,255,0.8);
+            transition: all 0.3s;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: calc(100vh - 73px);
+        }
+        
+        .stat-card {
+            border-radius: 10px;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Principale -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'client_dashboard' %}">
+                <i class="fas fa-car me-2"></i>Garage AutoPro
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'client_dashboard' %}active{% endif %}" 
+                           href="{% url 'client_dashboard' %}">
+                            <i class="fas fa-home me-1"></i> Tableau de bord
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'appointment' in request.resolver_match.url_name %}active{% endif %}" 
+                           href="{% url 'client_appointments_list' %}">
+                            <i class="fas fa-calendar-alt me-1"></i> Rendez-vous
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'invoice' in request.resolver_match.url_name %}active{% endif %}" 
+                           href="{% url 'client_invoices_list' %}">
+                            <i class="fas fa-file-invoice me-1"></i> Factures
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'vehicle' in request.resolver_match.url_name %}active{% endif %}" 
+                           href="{% url 'client_vehicles_list' %}">
+                            <i class="fas fa-car me-1"></i> Mes véhicules
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- Menu Utilisateur avec Déconnexion -->
+                <div class="navbar-nav">
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" 
+                           id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            {% if user.profile.avatar %}
+                                <img src="{{ user.profile.avatar.url }}" alt="Avatar" class="user-avatar me-2">
+                            {% else %}
+                                <i class="fas fa-user-circle me-2 fa-lg"></i>
+                            {% endif %}
+                            <span>{{ user.get_full_name|default:user.username }}</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end shadow">
+                            <a class="dropdown-item" href="{% url 'client_profile' %}">
+                                <i class="fas fa-user me-2 text-primary"></i>Mon profil
+                            </a>
+                            <a class="dropdown-item" href="{% url 'client_settings' %}">
+                                <i class="fas fa-cog me-2 text-secondary"></i>Paramètres
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <!-- Formulaire de Déconnexion -->
+                            <form action="{% url 'client_logout' %}" method="POST" id="logoutForm" class="mb-0">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger" id="logoutBtn">
+                                    <i class="fas fa-sign-out-alt me-2"></i>><a href="templates/auth/login.html">Déconnexion</a>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar & Contenu Principal -->
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 d-md-block sidebar collapse" id="sidebarMenu">
+                <div class="position-sticky pt-3">
+                    <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted">
+                        <span>STATISTIQUES</span>
+                    </h6>
+                    <ul class="nav flex-column mb-2">
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="statsToday" data-bs-toggle="collapse" 
+                               data-bs-target="#todayStats">
+                                <i class="fas fa-chart-line me-2"></i>
+                                <span>Aujourd'hui</span>
+                            </a>
+                            <div class="collapse" id="todayStats">
+                                <div class="p-2">
+                                    <canvas id="todayChart" height="120"></canvas>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="statsMonthly" data-bs-toggle="collapse" 
+                               data-bs-target="#monthlyStats">
+                                <i class="fas fa-chart-bar me-2"></i>
+                                <span>Ce mois</span>
+                            </a>
+                            <div class="collapse" id="monthlyStats">
+                                <div class="p-2">
+                                    <canvas id="monthlyChart" height="120"></canvas>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    
+                    <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted">
+                        <span>RAPPORTS</span>
+                    </h6>
+                    <ul class="nav flex-column mb-2">
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="fas fa-file-pdf me-2"></i>
+                                <span>Factures PDF</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="fas fa-chart-pie me-2"></i>
+                                <span>Analytique</span>
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    <div class="position-absolute bottom-0 start-0 end-0 p-3">
+                        <div class="card bg-dark border-0">
+                            <div class="card-body p-2 text-center">
+                                <small class="text-muted">Connecté depuis</small>
+                                <div id="sessionTimer" class="text-warning">00:00</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contenu Principal -->
+            <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 main-content">
+                <!-- Messages Django -->
+                {% if messages %}
+                    <div class="mt-3">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                {% block breadcrumb %}
+                <nav aria-label="breadcrumb" class="mt-3">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'client_dashboard' %}">Accueil</a></li>
+                        {% block breadcrumb_items %}{% endblock %}
+                    </ol>
+                </nav>
+                {% endblock %}
+                
+                <!-- Contenu de la page -->
+                <div class="py-4">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-auto py-3 bg-dark text-white">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <span>&copy; {% now "Y" %} Garage AutoPro - Tous droits réservés</span>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small>
+                        <i class="fas fa-user me-1"></i>{{ user.username }}
+                        | <i class="fas fa-clock me-1"></i> {% now "H:i" %}
+                        | <i class="fas fa-calendar me-1"></i> {% now "d/m/Y" %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/client.js' %}"></script>
+    
+    <!-- Chart.js Initialisation -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Déconnexion avec confirmation
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (confirm('Êtes-vous sûr de vouloir vous déconnecter ?')) {
+                        document.getElementById('logoutForm').submit();
+                    }
+                });
+            }
+            
+            // 2. Timer de session
+            let sessionStart = new Date();
+            function updateSessionTimer() {
+                const now = new Date();
+                const diff = Math.floor((now - sessionStart) / 1000);
+                const hours = Math.floor(diff / 3600);
+                const minutes = Math.floor((diff % 3600) / 60);
+                const seconds = diff % 60;
+                
+                const timerElement = document.getElementById('sessionTimer');
+                if (timerElement) {
+                    timerElement.textContent = 
+                        `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }
+            setInterval(updateSessionTimer, 1000);
+            
+            // 3. Chart.js - Graphique aujourd'hui
+            const todayCtx = document.getElementById('todayChart');
+            if (todayCtx) {
+                new Chart(todayCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['RDV', 'Factures', 'Véhicules'],
+                        datasets: [{
+                            data: [12, 19, 3],
+                            backgroundColor: [
+                                'rgba(54, 162, 235, 0.8)',
+                                'rgba(75, 192, 192, 0.8)',
+                                'rgba(255, 206, 86, 0.8)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // 4. Chart.js - Graphique mensuel
+            const monthlyCtx = document.getElementById('monthlyChart');
+            if (monthlyCtx) {
+                new Chart(monthlyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Sem1', 'Sem2', 'Sem3', 'Sem4'],
+                        datasets: [{
+                            label: 'Factures (€)',
+                            data: [1200, 1900, 1500, 2100],
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // 5. Initialiser les collapses de la sidebar
+            const statsToday = document.getElementById('statsToday');
+            const statsMonthly = document.getElementById('statsMonthly');
+            
+            if (statsToday && statsMonthly) {
+                // Fermer l'autre collapse quand on ouvre l'un
+                statsToday.addEventListener('click', function() {
+                    const monthlyCollapse = new bootstrap.Collapse(document.getElementById('monthlyStats'), {
+                        toggle: false
+                    });
+                    monthlyCollapse.hide();
+                });
+                
+                statsMonthly.addEventListener('click', function() {
+                    const todayCollapse = new bootstrap.Collapse(document.getElementById('todayStats'), {
+                        toggle: false
+                    });
+                    todayCollapse.hide();
+                });
+            }
+            
+            // 6. Notification de bienvenue
+            setTimeout(function() {
+                const welcomeEvent = new Event('userWelcome');
+                document.dispatchEvent(welcomeEvent);
+            }, 1000);
+        });
+        
+        // Événement personnalisé pour les graphiques dynamiques
+        document.addEventListener('updateCharts', function(e) {
+            // Mettre à jour les graphiques avec de nouvelles données
+            console.log('Charts updated with data:', e.detail);
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

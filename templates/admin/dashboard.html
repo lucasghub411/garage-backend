@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Administrateur{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-tachometer-alt"></i> Dashboard Administrateur
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <span class="badge bg-primary">
+                <i class="fas fa-calendar-day"></i> {{ today|date:"d F Y" }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Cartes de statistiques -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Rendez-vous du jour</h6>
+                        <h2 class="mb-0">{{ appointments_today|length }}</h2>
+                    </div>
+                    <i class="fas fa-calendar-alt fa-3x opacity-50"></i>
+                </div>
+                <small class="opacity-75">À traiter aujourd'hui</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">OR en cours</h6>
+                        <h2 class="mb-0">{{ repair_orders_active|length }}</h2>
+                    </div>
+                    <i class="fas fa-tools fa-3x opacity-50"></i>
+                </div>
+                <small class="opacity-75">Interventions actives</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Alertes stock</h6>
+                        <h2 class="mb-0">{{ stock_alerts|length }}</h2>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-3x opacity-50"></i>
+                </div>
+                <small class="opacity-75">Pièces à réapprovisionner</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">CA du mois</h6>
+                        <h2 class="mb-0">{{ monthly_revenue|floatformat:2 }} €</h2>
+                    </div>
+                    <i class="fas fa-euro-sign fa-3x opacity-50"></i>
+                </div>
+                <small class="opacity-75">Chiffre d'affaires mensuel</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rendez-vous du jour -->
+{% for appointment in appointments_today %}
+<tr>
+    <td>{{ appointment.date|time:"H:i" }}</td>
+    <td>{{ appointment.client.user.get_full_name }}</td>
+    <td>{{ appointment.vehicle.immatriculation }}</td>
+    <td>{{ appointment.get_service_type_display }}</td>
+    <td>
+        <span class="badge bg-{{ appointment.get_status_color }}">
+            {{ appointment.get_status_display }}
+        </span>
+    </td>
+</tr>
+{% endfor %}

@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Rendez-vous #{{ appointment.id }} - Garage Auto{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2">
+                <i class="bi bi-calendar-event me-2"></i>Rendez-vous #{{ appointment.id }}
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'client_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'client_appointments_list' %}">Rendez-vous</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Détails</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <span class="badge {% if appointment.status == 'confirmed' %}bg-success
+                               {% elif appointment.status == 'pending' %}bg-warning
+                               {% elif appointment.status == 'cancelled' %}bg-danger
+                               {% else %}bg-secondary{% endif %} fs-6">
+                {{ appointment.get_status_display }}
+            </span>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Informations principales -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-info-circle me-2"></i>Informations du rendez-vous
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted mb-2">
+                                <i class="bi bi-calendar-date me-1"></i>Date et Heure
+                            </h6>
+                            <p class="fs-5">
+                                <strong>{{ appointment.date|date:"l d F Y" }}</strong><br>
+                                <span class="text-muted">{{ appointment.time|time:"H:i" }}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted mb-2">
+                                <i class="bi bi-tools me-1"></i>Service
+                            </h6>
+                            <p class="fs-5">{{ appointment.get_service_type_display }}</p>
+                        </div>
+                    </div>
+
+                    {% if appointment.description %}
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-2">
+                            <i class="bi bi-chat-left-text me-1"></i>Description
+                        </h6>
+                        <div class="alert alert-light border">
+                            {{ appointment.description|linebreaks }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Timeline -->
+                    <div class="mt-4">
+                        <h6 class="text-muted mb-3">
+                            <i class="bi bi-clock-history me-1"></i>Historique
+                        </h6>
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-primary"></div>
+                                <div class="timeline-content">
+                                    <h6>Création du rendez-vous</h6>
+                                    <p class="text-muted small">{{ appointment.created_at|date:"d/m/Y H:i" }}</p>
+                                </div>
+                            </div>
+                            {% if appointment.status == 'confirmed' %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-success"></div>
+                                <div class="timeline-content">
+                                    <h6>Rendez-vous confirmé</h6>
+                                    <p class="text-muted small">Par notre équipe</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Véhicule et Actions -->
+        <div class="col-md-4">
+            <!-- Carte véhicule -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-car-front me-2"></i>Véhicule concerné
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="display-1 text-muted mb-3">
+                        <i class="bi bi-car-front-fill"></i>
+                    </div>
+                    <h4>{{ appointment.vehicle.brand }} {{ appointment.vehicle.model }}</h4>
+                    <p class="text-muted">{{ appointment.vehicle.license_plate }}</p>
+                    <a href="{% url 'client_vehicle_detail' appointment.vehicle.id %}" 
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-eye"></i> Voir le véhicule
+                    </a>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-lightning-charge me-2"></i>Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'client_appointments_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Retour à la liste
+                        </a>
+                        
+                        {% if appointment.status != 'cancelled' %}
+                            {% now "Y-m-d" as today %}
+                            {% if appointment.date|date:"Y-m-d" >= today %}
+                            <a href="{% url 'client_appointment_cancel' appointment.id %}" 
+                               class="btn btn-outline-danger">
+                                <i class="bi bi-x-circle"></i> Annuler le rendez-vous
+                            </a>
+                            {% else %}
+                            <button class="btn btn-outline-secondary" disabled>
+                                <i class="bi bi-clock"></i> Rendez-vous passé
+                            </button>
+                            {% endif %}
+                        {% endif %}
+                        
+                        <a href="#" class="btn btn-outline-primary">
+                            <i class="bi bi-printer"></i> Imprimer
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informations de contact -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="bi bi-telephone me-2"></i>Contact
+                    </h6>
+                    <p class="small text-muted">
+                        Pour toute modification, contactez notre garage :
+                    </p>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <i class="bi bi-telephone-fill text-primary me-2"></i>
+                            01 23 45 67 89
+                        </li>
+                        <li>
+                            <i class="bi bi-envelope-fill text-primary me-2"></i>
+                            contact@garage-auto.com
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+.timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+.timeline-marker {
+    position: absolute;
+    left: -30px;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #007bff;
+}
+.timeline-content {
+    padding-left: 10px;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,55 @@
+
+@login_required
+def client_appointment_create(request):
+    """Crée un nouveau rendez-vous"""
+    try:
+        client = request.user.client_profile
+        vehicles = client.vehicles.all()
+        
+        if request.method == 'POST':
+            if not vehicles:
+                messages.error(request, "Vous devez d'abord ajouter un véhicule pour prendre rendez-vous.")
+                return redirect('client_vehicles_list')
+            
+            vehicle_id = request.POST.get('vehicle')
+            date_str = request.POST.get('date')
+            time_str = request.POST.get('time')
+            service_type = request.POST.get('service_type')
+            description = request.POST.get('description', '')
+            
+            # Validation
+            if not all([vehicle_id, date_str, time_str, service_type]):
+                messages.error(request, "Veuillez remplir tous les champs obligatoires.")
+                return redirect('client_appointment_create')
+            
+            # Vérifier que le véhicule appartient au client
+            try:
+                vehicle = Vehicle.objects.get(id=vehicle_id, owner=client)
+            except Vehicle.DoesNotExist:
+                messages.error(request, "Véhicule non trouvé.")
+                return redirect('client_appointment_create')
+            
+            # Créer le rendez-vous
+            appointment = Appointment.objects.create(
+                vehicle=vehicle,
+                date=date_str,
+                time=time_str,
+                service_type=service_type,
+                description=description,
+                status='pending'
+            )
+            
+            messages.success(request, f"Rendez-vous créé avec succès pour le {date_str} à {time_str} !")
+            return redirect('client_appointments_list')
+        
+        else:
+            # GET request
+            context = {
+                'vehicles': vehicles,
+                'today': timezone.now().date().isoformat(),
+            }
+            return render(request, 'client/appointments/create.html', context)
+            
+    except Exception as e:
+        messages.error(request, f"Erreur : {str(e)}")
+        return redirect('client_appointments_list')

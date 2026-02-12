@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Mon Espace Client - Garage AutoPro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-user me-2"></i>Mon Espace Client
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <span class="badge bg-primary">
+                <i class="fas fa-calendar-day"></i> {{ today|date:"d F Y" }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Bienvenue -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <h5 class="mb-0">
+                <i class="fas fa-hand-wave"></i> Bonjour {{ client.user.get_full_name|default:client.user.username }} !
+            </h5>
+            <p class="mb-0 mt-2">Bienvenue dans votre espace personnel de gestion automobile.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Cartes de statistiques -->
+<div class="row mb-4">
+    <!-- Mes Véhicules -->
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card text-white bg-primary h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-car fa-2x mb-3"></i>
+                <h5 class="card-title">Véhicules</h5>
+                <p class="card-text display-6">{{ vehicles.count }}</p>
+                <a href="{% url 'client_vehicles_list' %}" class="text-white small">
+                    <i class="fas fa-eye me-1"></i> Voir tous
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mes Rendez-vous -->
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card text-white bg-success h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-calendar-alt fa-2x mb-3"></i>
+                <h5 class="card-title">Rendez-vous</h5>
+                <p class="card-text display-6">{{ appointments.count }}</p>
+                <a href="{% url 'client_appointments_list' %}" class="text-white small">
+                    <i class="fas fa-eye me-1"></i> Voir tous
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mes Factures -->
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card text-white bg-info h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-file-invoice-dollar fa-2x mb-3"></i>
+                <h5 class="card-title">Factures</h5>
+                <p class="card-text display-6">{{ recent_invoices|length }}</p>
+                <a href="{% url 'client_invoices_list' %}" class="text-white small">
+                    <i class="fas fa-eye me-1"></i> Voir toutes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Montant total -->
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card text-white bg-warning h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-euro-sign fa-2x mb-3"></i>
+                <h5 class="card-title">Total factures</h5>
+                <p class="card-text display-6">
+                    {% with total=0 %}
+                        {% for invoice in recent_invoices %}
+                            {% widthratio invoice.total 1 1 as invoice_total %}
+                            {{ total|add:invoice_total }}
+                        {% empty %}
+                            0
+                        {% endfor %}
+                    {% endwith %}€
+                </p>
+                <span class="small">6 derniers mois</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mes Véhicules -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-car me-2"></i>Mes Véhicules
+                </h5>
+                <a href="{% url 'client_vehicles_list' %}" class="btn btn-sm btn-light">
+                    <i class="fas fa-list"></i> Tous voir
+                </a>
+            </div>
+            <div class="card-body">
+                {% if vehicles %}
+                    <div class="list-group">
+                        {% for vehicle in vehicles|slice:":3" %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ vehicle.marque }} {{ vehicle.modele }}</h6>
+                                <small class="text-muted">{{ vehicle.immatriculation }}</small>
+                            </div>
+                            <p class="mb-1">
+                                <small>
+                                    <i class="fas fa-calendar-alt"></i> {{ vehicle.annee }} 
+                                    | <i class="fas fa-tachometer-alt"></i> {{ vehicle.kilometrage|floatformat:0 }} km
+                                    | <i class="fas fa-gas-pump"></i> {{ vehicle.get_carburant_display }}
+                                </small>
+                            </p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if vehicles.count > 3 %}
+                    <div class="text-center mt-2">
+                        <small class="text-muted">+ {{ vehicles.count|add:"-3" }} autres véhicule(s)</small>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-car fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Aucun véhicule enregistré</p>
+                        <a href="#" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-plus"></i> Ajouter un véhicule
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Mes Rendez-vous à venir -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>Mes Rendez-vous
+                </h5>
+                <a href="{% url 'client_appointment_create' %}" class="btn btn-sm btn-light">
+                    <i class="fas fa-plus"></i> Nouveau
+                </a>
+            </div>
+            <div class="card-body">
+                {% if appointments %}
+                    <div class="list-group">
+                        {% for appointment in appointments %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ appointment.get_service_type_display }}</h6>
+                                <span class="badge bg-{{ appointment.get_status_color }}">
+                                    {{ appointment.get_status_display }}
+                                </span>
+                            </div>
+                            <p class="mb-1">
+                                <i class="far fa-clock"></i> {{ appointment.date|date:"d/m/Y H:i" }}
+                            </p>
+                            <small class="text-muted">
+                                <i class="fas fa-car"></i> {{ appointment.vehicle.immatriculation }}
+                            </small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Aucun rendez-vous à venir</p>
+                        <a href="{% url 'client_appointment_create' %}" class="btn btn-sm btn-outline-success">
+                            <i class="fas fa-calendar-plus"></i> Prendre RDV
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mes Factures Récentes -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-invoice-dollar me-2"></i>Mes Factures Récentes
+                </h5>
+                <a href="{% url 'client_invoices_list' %}" class="btn btn-sm btn-light">
+                    <i class="fas fa-list"></i> Toutes voir
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_invoices %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Numéro</th>
+                                    <th>Date</th>
+                                    <th>Véhicule</th>
+                                    <th>Montant</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in recent_invoices %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ invoice.invoice_number }}</strong>
+                                    </td>
+                                    <td>{{ invoice.invoice_date|date:"d/m/Y" }}</td>
+                                    <td>
+                                        {{ invoice.intervention.vehicle.marque }}<br>
+                                        <small class="text-muted">{{ invoice.intervention.vehicle.immatriculation }}</small>
+                                    </td>
+                                    <td>
+                                        <strong>{{ invoice.total|floatformat:2 }} €</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if invoice.payment_status == 'PAID' %}bg-success
+                                            {% elif invoice.payment_status == 'SENT' %}bg-info
+                                            {% elif invoice.payment_status == 'DRAFT' %}bg-secondary
+                                            {% elif invoice.payment_status == 'OVERDUE' %}bg-danger
+                                            {% else %}bg-warning{% endif %}">
+                                            {{ invoice.get_payment_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'client_invoice_detail' invoice.id %}" 
+                                               class="btn btn-outline-primary" title="Voir">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'client_invoice_pdf' invoice.id %}" 
+                                               class="btn btn-outline-secondary" title="Télécharger">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Aucune facture récente</p>
+                        <a href="{% url 'client_invoices_list' %}" class="btn btn-sm btn-outline-info">
+                            <i class="fas fa-list"></i> Voir toutes les factures
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions rapides -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>Actions Rapides
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 col-6 mb-2">
+                        <a href="{% url 'client_appointment_create' %}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-calendar-plus fa-2x mb-2"></i><br>
+                            <small>Prendre RDV</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <a href="{% url 'client_vehicles_list' %}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-car fa-2x mb-2"></i><br>
+                            <small>Mes Véhicules</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <a href="{% url 'client_invoices_list' %}" class="btn btn-outline-info w-100">
+                            <i class="fas fa-file-invoice-dollar fa-2x mb-2"></i><br>
+                            <small>Mes Factures</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <a href="{% url 'client_appointments_list' %}" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-history fa-2x mb-2"></i><br>
+                            <small>Historique RDV</small>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Graphique simple si besoin
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Dashboard client chargé');
+    
+    // Ajouter des animations
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+        card.style.transition = 'transform 0.3s';
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+});
+</script>
+{% endblock %}

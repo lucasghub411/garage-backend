@@ -1,0 +1,305 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Facture {{ invoice.invoice_number }} - Garage Auto{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2">
+                <i class="bi bi-receipt me-2"></i>Facture {{ invoice.invoice_number }}
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'client_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'client_invoices_list' %}">Factures</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Détails</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <span class="badge {% if invoice.payment_status == 'PAID' %}bg-success
+                               {% elif invoice.payment_status == 'SENT' %}bg-info
+                               {% elif invoice.payment_status == 'DRAFT' %}bg-secondary
+                               {% elif invoice.payment_status == 'OVERDUE' %}bg-danger
+                               {% else %}bg-warning{% endif %} fs-6">
+                {{ invoice.get_payment_status_display }}
+            </span>
+            {% if invoice.is_overdue %}
+            <span class="badge bg-danger fs-6">
+                <i class="bi bi-exclamation-triangle me-1"></i>En retard ({{ days_overdue }} jours)
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="mb-4">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Informations de la facture -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-info-circle me-2"></i>Informations de la facture
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted mb-2">
+                                <i class="bi bi-calendar-date me-1"></i>Dates
+                            </h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Date de facturation :</strong> {{ invoice.invoice_date|date:"d/m/Y" }}</li>
+                                <li><strong>Date d'échéance :</strong> {{ invoice.due_date|date:"d/m/Y" }}</li>
+                                {% if invoice.payment_date %}
+                                <li><strong>Date de paiement :</strong> {{ invoice.payment_date|date:"d/m/Y" }}</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted mb-2">
+                                <i class="bi bi-credit-card me-1"></i>Paiement
+                            </h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Mode :</strong> {{ invoice.get_payment_method_display }}</li>
+                                <li><strong>Statut :</strong> {{ invoice.get_payment_status_display }}</li>
+                                {% if invoice.is_overdue %}
+                                <li><strong>Retard :</strong> <span class="text-danger">{{ days_overdue }} jours</span></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Détails de l'intervention -->
+                    <div class="mt-4">
+                        <h6 class="text-muted mb-3">
+                            <i class="bi bi-tools me-1"></i>Intervention liée
+                        </h6>
+                        <div class="alert alert-light border">
+                            <h6>{{ invoice.intervention.vehicle.marque }} {{ invoice.intervention.vehicle.modele }}</h6>
+                            <p class="mb-1"><strong>Immatriculation :</strong> {{ invoice.intervention.vehicle.immatriculation }}</p>
+                            <p class="mb-1"><strong>Diagnostic :</strong> {{ invoice.intervention.diagnostic|truncatewords:30 }}</p>
+                            <p class="mb-1"><strong>Travaux réalisés :</strong> {{ invoice.intervention.work_to_do|truncatewords:30 }}</p>
+                            {% if invoice.intervention.appointment %}
+                            <p class="mb-0">
+                                <strong>Rendez-vous :</strong> 
+                                {{ invoice.intervention.appointment.date|date:"d/m/Y H:i" }}
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    {% if invoice.notes %}
+                    <div class="mt-4">
+                        <h6 class="text-muted mb-2">
+                            <i class="bi bi-chat-left-text me-1"></i>Notes
+                        </h6>
+                        <div class="alert alert-info">
+                            {{ invoice.notes|linebreaks }}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Montants et Actions -->
+        <div class="col-md-4">
+            <!-- Carte du montant -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calculator me-2"></i>Montants
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tbody>
+                            <tr>
+                                <td>Sous-total HT :</td>
+                                <td class="text-end">{{ total_ht|floatformat:2 }} ariary</td>
+                            </tr>
+                            <tr>
+                                <td>TVA ({{ tva_rate|floatformat:0 }}%) :</td>
+                                <td class="text-end">{{ tva_amount|floatformat:2 }} ariary</td>
+                            </tr>
+                            <tr class="table-active">
+                                <td><strong>TOTAL TTC :</strong></td>
+                                <td class="text-end"><strong>{{ invoice.total|floatformat:2 }} ariary</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Détail du calcul -->
+                    <div class="accordion mt-3" id="amountDetails">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#collapseDetails">
+                                    <i class="bi bi-chevron-down me-2"></i>Détail du calcul
+                                </button>
+                            </h2>
+                            <div id="collapseDetails" class="accordion-collapse collapse" 
+                                 data-bs-parent="#amountDetails">
+                                <div class="accordion-body">
+                                    <small>
+                                        <p><strong>Main d'œuvre :</strong> 
+                                            {{ invoice.intervention.actual_hours|default:invoice.intervention.estimated_hours|floatformat:1 }}h 
+                                            × 60ariary/h = {{ invoice.intervention.labor_cost|floatformat:2 }} ariary
+                                        </p>
+                                        {% if invoice_items %}
+                                        <p><strong>Pièces détachées :</strong></p>
+                                        <ul class="list-unstyled">
+                                            {% for item in invoice_items %}
+                                            <li>{{ item.quantity }}× {{ item.part.name }} = {{ item.total_price|floatformat:2 }} Ariary</li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-lightning-charge me-2"></i>Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'client_invoice_pdf' invoice.id %}" 
+                           class="btn btn-outline-primary">
+                            <i class="bi bi-download me-2"></i>Télécharger la facture
+                        </a>
+                        <a href="{% url 'client_invoices_list' %}" 
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Retour à la liste
+                        </a>
+                        <a href="{% url 'client_vehicle_detail' invoice.intervention.vehicle.id %}" 
+                           class="btn btn-outline-info">
+                            <i class="bi bi-car-front me-2"></i>Voir le véhicule
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informations de paiement -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-bank me-2"></i>Informations de paiement
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-light border">
+                        <h6 class="mb-3">Coordonnées bancaires</h6>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2">
+                                <strong>Banque :</strong> BNP Paribas
+                            </li>
+                            <li class="mb-2">
+                                <strong>IBAN :</strong> FR76 3000 4000 0100 1234 5678 900
+                            </li>
+                            <li class="mb-2">
+                                <strong>BIC :</strong> BNPAFRPPXXX
+                            </li>
+                            <li>
+                                <strong>Référence :</strong> {{ invoice.invoice_number }}
+                            </li>
+                        </ul>
+                        <hr>
+                        <p class="small text-muted mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Merci d'indiquer le numéro de facture dans le libellé du virement.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Détail des lignes de facture -->
+    {% if invoice_items %}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-list-check me-2"></i>Détail des prestations
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Quantité</th>
+                            <th>Prix unitaire HT</th>
+                            <th>Total HT</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Main d'œuvre -->
+                        <tr>
+                            <td>
+                                <strong>Main d'œuvre</strong><br>
+                                <small class="text-muted">Temps d'intervention</small>
+                            </td>
+                            <td>{{ invoice.intervention.actual_hours|default:invoice.intervention.estimated_hours|floatformat:1 }} h</td>
+                            <td>60,00 €</td>
+                            <td>{{ invoice.intervention.labor_cost|floatformat:2 }} Ariary</td>
+                        </tr>
+                        
+                        <!-- Pièces détachées -->
+                        {% for item in invoice_items %}
+                        <tr>
+                            <td>
+                                {{ item.part.name }}<br>
+                                <small class="text-muted">{{ item.part.reference }}</small>
+                            </td>
+                            <td>{{ item.quantity }}</td>
+                            <td>{{ item.unit_price|floatformat:2 }} Ariary</td>
+                            <td>{{ item.total_price|floatformat:2 }} Ariary</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-active">
+                            <td colspan="3" class="text-end"><strong>Total HT :</strong></td>
+                            <td><strong>{{ total_ht|floatformat:2 }} Ariary</strong></td>
+                        </tr>
+                        <tr class="table-active">
+                            <td colspan="3" class="text-end"><strong>TVA ({{ tva_rate|floatformat:0 }}%) :</strong></td>
+                            <td><strong>{{ tva_amount|floatformat:2 }} Ariary</strong></td>
+                        </tr>
+                        <tr class="table-success">
+                            <td colspan="3" class="text-end"><strong>TOTAL TTC :</strong></td>
+                            <td><strong>{{ invoice.total|floatformat:2 }} Ariary</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

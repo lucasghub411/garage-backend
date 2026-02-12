@@ -1,0 +1,69 @@
+# Modifiez home.html
+cat > templates/home.html << 'EOF'
+{% extends 'base.html' %}
+
+{% block title %}Garage AutoPro - Accueil{% endblock %}
+
+{% block content %}
+<div class="jumbotron bg-light p-5 rounded">
+    <h1 class="display-4">Bienvenue au Garage AutoPro</h1>
+    <p class="lead">Votre partenaire de confiance pour l'entretien automobile.</p>
+    
+    {% if not user.is_authenticated %}
+    <div class="mt-4">
+        <a href="{% url 'login' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-sign-in-alt"></i> Se connecter
+        </a>
+        <a href="#" class="btn btn-outline-primary btn-lg ms-2">
+            <i class="fas fa-info-circle"></i> En savoir plus
+        </a>
+    </div>
+    {% else %}
+    <div class="mt-4">
+        {% if user.is_staff %}
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-tachometer-alt"></i> Dashboard Admin
+        </a>
+        {% else %}
+        <a href="{% url 'client_dashboard' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-tachometer-alt"></i> Mon Espace Client
+        </a>
+        {% endif %}
+        <a href="/admin/" class="btn btn-outline-secondary btn-lg ms-2">
+            <i class="fas fa-cog"></i> Administration
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-calendar-alt fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Prise de RDV en ligne</h5>
+                <p class="card-text">Planifiez vos interventions en quelques clics, 24h/24.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-history fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Historique Complet</h5>
+                <p class="card-text">Consultez tout l'historique d'entretien de vos véhicules.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-file-invoice-dollar fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Factures Numériques</h5>
+                <p class="card-text">Accédez à toutes vos factures depuis votre espace personnel.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+EOF

@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}Nouveau Rendez-vous - Garage Auto{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calendar-plus me-2"></i>Nouveau Rendez-vous
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="appointmentForm">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="vehicle" class="form-label">
+                                    <i class="bi bi-car-front me-1"></i>Véhicule *
+                                </label>
+                                <select name="vehicle" id="vehicle" class="form-select" required>
+                                    <option value="">Sélectionnez un véhicule</option>
+                                    {% for vehicle in vehicles %}
+                                    <option value="{{ vehicle.id }}">
+                                        {{ vehicle.brand }} {{ vehicle.model }} ({{ vehicle.license_plate }})
+                                    </option>
+                                    {% empty %}
+                                    <option value="" disabled>Vous n'avez aucun véhicule</option>
+                                    {% endfor %}
+                                </select>
+                                {% if not vehicles %}
+                                <div class="form-text text-danger">
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                    Vous devez d'abord ajouter un véhicule pour prendre rendez-vous.
+                                    <a href="{% url 'client_vehicles_list' %}">Ajouter un véhicule</a>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="service_type" class="form-label">
+                                    <i class="bi bi-tools me-1"></i>Type de service *
+                                </label>
+                                <select name="service_type" id="service_type" class="form-select" required>
+                                    <option value="">Sélectionnez un service</option>
+                                    <option value="maintenance">Entretien général</option>
+                                    <option value="repair">Réparation</option>
+                                    <option value="diagnostic">Diagnostic</option>
+                                    <option value="tires">Pneus</option>
+                                    <option value="brakes">Freins</option>
+                                    <option value="oil_change">Vidange</option>
+                                    <option value="inspection">Contrôle technique</option>
+                                    <option value="other">Autre</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="date" class="form-label">
+                                    <i class="bi bi-calendar me-1"></i>Date *
+                                </label>
+                                <input type="date" name="date" id="date" class="form-control" required
+                                       min="{{ today }}">
+                                <div class="form-text">Sélectionnez une date future</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="time" class="form-label">
+                                    <i class="bi bi-clock me-1"></i>Heure *
+                                </label>
+                                <input type="time" name="time" id="time" class="form-control" required
+                                       min="08:00" max="18:00">
+                                <div class="form-text">Heures d'ouverture: 08:00 - 18:00</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">
+                                <i class="bi bi-chat-left-text me-1"></i>Description (optionnel)
+                            </label>
+                            <textarea name="description" id="description" class="form-control" 
+                                      rows="4" placeholder="Décrivez le problème ou le service souhaité..."></textarea>
+                            <div class="form-text">Maximum 500 caractères</div>
+                            <div class="small text-muted text-end">
+                                <span id="charCount">0</span>/500 caractères
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Information :</strong> Notre équipe vous confirmera le rendez-vous par téléphone ou email.
+                            Veuillez vous présenter 10 minutes avant l'heure prévue.
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'client_appointments_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <i class="bi bi-calendar-check"></i> Prendre rendez-vous
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Compteur de caractères
+    const description = document.getElementById('description');
+    const charCount = document.getElementById('charCount');
+    
+    description.addEventListener('input', function() {
+        charCount.textContent = this.value.length;
+        if (this.value.length > 500) {
+            this.value = this.value.substring(0, 500);
+            charCount.textContent = 500;
+        }
+    });
+
+    // Validation de la date
+    const dateInput = document.getElementById('date');
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.min = today;
+    
+    // Si l'utilisateur sélectionne aujourd'hui, bloquer les heures passées
+    const timeInput = document.getElementById('time');
+    dateInput.addEventListener('change', function() {
+        if (this.value === today) {
+            const now = new Date();
+            const currentHour = now.getHours().toString().padStart(2, '0');
+            const currentMinute = now.getMinutes().toString().padStart(2, '0');
+            timeInput.min = `${currentHour}:${currentMinute}`;
+        } else {
+            timeInput.min = "08:00";
+        }
+    });
+
+    // Désactiver les weekends
+    dateInput.addEventListener('change', function() {
+        const selectedDate = new Date(this.value);
+        const day = selectedDate.getDay();
+        
+        if (day === 0 || day === 6) { // 0 = Dimanche, 6 = Samedi
+            alert('Le garage est fermé le weekend. Veuillez choisir un jour en semaine.');
+            this.value = '';
+        }
+    });
+
+    // Validation du formulaire
+    document.getElementById('appointmentForm').addEventListener('submit', function(e) {
+        const vehicle = document.getElementById('vehicle').value;
+        const service = document.getElementById('service_type').value;
+        const date = document.getElementById('date').value;
+        const time = document.getElementById('time').value;
+        
+        if (!vehicle || !service || !date || !time) {
+            e.preventDefault();
+            alert('Veuillez remplir tous les champs obligatoires (*)');
+            return false;
+        }
+        
+        // Désactiver le bouton pour éviter les doubles clics
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitBtn').innerHTML = 
+            '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Création...';
+        
+        return true;
+    });
+});
+</script>
+{% endblock %}
